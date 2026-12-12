@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Морський бій: степені</title>
+<meta name="claude:search" content="Навчальна гра «Морський бій» (Battleship) для відпрацювання степенів із цілим показником. Гравець обирає клітинку, розв'язує приклад і стріляє: вогник означає влучання, хрестик — промах. Можна грати проти комп'ютера або двома командами на одному екрані. Яскраве море, кораблі, звукові сигнали.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--deep:#053a66;--sea:#0093c4;--cell:#37c3e6;--cell2:#2ab4da;--foam:#e9fbff;--sun:#ffd02b;--red:#f0371c;--ink:#062c4d;--ok:#007a5a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--sea);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+[hidden]{display:none!important}
+h1,h2,p{margin:0}
+.btn{min-height:46px;padding:8px 20px;border:0;border-radius:12px;background:#fff;color:var(--ink);font-weight:700;box-shadow:0 4px 0 #0003}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0003}
+.btn.go{background:var(--sun)}
+.btn.fire{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* Початковий екран */
+#scene{display:block;width:100%;height:clamp(230px,40vh,400px)}
+.hero{position:relative;background:#7fdcff}
+.hero div{position:absolute;left:max(5vw,16px);top:clamp(18px,4vh,44px);max-width:min(560px,90vw)}
+.hero h1{font-size:clamp(32px,6vw,52px);line-height:1.05;font-weight:900}
+.hero p{font-weight:500;font-size:17px;margin-top:8px;max-width:22em}
+#setup{background:var(--sea);padding:6px max(5vw,16px) 48px}
+form{max-width:1100px;margin:auto;background:#fff;border-radius:22px;padding:clamp(16px,3vw,32px);box-shadow:0 10px 0 var(--deep);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 32px}
+fieldset{border:0;padding:0;margin:0}
+fieldset.w{grid-column:1/-1}
+legend{font-weight:700;font-size:18px;padding:0;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg label{flex:1 1 120px;position:relative;display:flex;flex-direction:column;justify-content:center;min-height:48px;padding:9px 14px;border-radius:12px;background:#d8f4fc;font-weight:500;line-height:1.25;cursor:pointer}
+.seg label small{font-size:14px;font-weight:400;margin-top:3px}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg label:has(:checked){background:var(--deep);color:#fff}
+.seg label:has(:focus-visible){outline:3px solid var(--sun);outline-offset:2px}
+.txt{width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--sea);border-radius:12px;background:#fff;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two label{font-size:15px}
+details{max-width:1100px;margin:30px auto 0;color:#fff;background:var(--deep);border-radius:16px;padding:14px 20px}
+summary{font-weight:700;font-size:18px;cursor:pointer;min-height:30px}
+details ul{padding-left:20px;margin:8px 0;max-width:68ch}
+
+/* Розстановка і бій */
+.scr{min-height:100%;background:linear-gradient(#0aa5d3,#0078ad 60%,#05588c);padding:14px max(2.5vw,16px) 30px}
+.in{max-width:1180px;margin:auto}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.top h2{color:#fff;font-size:22px;font-weight:900;line-height:1.1}
+.top .btn{min-height:44px;padding:6px 14px;font-size:15px}
+#status{background:#fff;border-radius:16px;padding:10px 18px;margin-bottom:14px;min-height:84px;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;justify-content:space-between}
+#turn{font-weight:900;font-size:clamp(20px,3vw,26px);line-height:1.15}
+#msg{font-size:17px;font-weight:500}
+.seas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(12px,3vw,44px)}
+.sea{width:100%;max-width:max(300px,min(560px,calc(100dvh - 285px)));margin:auto;transition:opacity .25s}
+.sea h3{margin:0 0 6px;color:#fff;font-size:18px;line-height:1.2;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sea h3 span:first-child{overflow:hidden;text-overflow:ellipsis}
+.sea h3 span+span{font-weight:500;font-size:15px;white-space:nowrap}
+.board{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));grid-template-rows:repeat(11,minmax(0,1fr));aspect-ratio:1;background:var(--deep);border-radius:12px;padding:0 5px 5px 0;gap:1px;border:4px solid var(--deep)}
+.target .board{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun)}
+.idle{opacity:.82}
+.lab{color:#fff;font-size:clamp(13px,1.4vw,15px);font-weight:700;display:grid;place-items:center}
+.c{border:0;padding:0;background:var(--cell);border-radius:2px;display:block;position:relative;cursor:default;width:100%;height:100%}
+.c.k{background:var(--cell2)}
+.target.live .c:not(.x){cursor:crosshair}
+.target.live .c:not(.x):hover{background:var(--sun)}
+.c:focus-visible{z-index:5}
+.c.x1{background:#b9ecf9}.c.x2{background:#4a1a1f}.c.x3{background:#8bdcf1}
+.c.x3::after{content:"";position:absolute;inset:40%;border-radius:50%;background:var(--deep)}
+.c.good{background:var(--sun)}.c.no{background:#ff9d8c}
+.mk{z-index:3;pointer-events:none;width:100%;height:100%;display:block}
+.ship{z-index:2;pointer-events:none;width:100%;height:100%;display:block;overflow:visible}
+.ship.dead{opacity:.6}
+.fresh{animation:pop .5s cubic-bezier(.2,1.8,.5,1)}
+@keyframes pop{from{transform:scale(3);opacity:0}}
+.flame{transform-origin:50% 90%;animation:fl .7s infinite alternate ease-in-out}
+@keyframes fl{to{transform:scale(.92,1.08) skewX(4deg)}}
+.tally{display:flex;flex-wrap:wrap;gap:5px 8px;margin-top:8px;align-items:center}
+.tally svg{height:15px;width:auto;display:block}
+.tally .d{opacity:.28}
+#boom{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:30;pointer-events:none;font-size:clamp(34px,8vw,84px);font-weight:900;line-height:1;text-align:center;color:#fff;-webkit-text-stroke:10px var(--deep);paint-order:stroke fill;animation:bm 1.25s both}
+#boom.hit{color:var(--sun);-webkit-text-stroke-color:var(--red)}
+@keyframes bm{0%{opacity:0;scale:.3}18%{opacity:1;scale:1.12}30%{scale:1}80%{opacity:1}100%{opacity:0}}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translate(6px,-3px)}50%{transform:translate(-6px,3px)}75%{transform:translate(4px,2px)}}
+
+#dock{display:flex;flex-direction:column;gap:14px;background:#fff;border-radius:18px;padding:18px;align-self:start}
+#ships{display:flex;flex-wrap:wrap;gap:8px}
+#ships button{border:2px solid transparent;background:#d8f4fc;border-radius:10px;padding:8px;min-height:44px;display:flex;align-items:center}
+#ships button.on{border-color:var(--red);background:#fff3c4}
+#ships svg{height:26px;width:auto;display:block}
+
+/* Вікно завдання */
+.veil{position:fixed;inset:0;z-index:20;background:#032844cc;display:grid;place-items:center;padding:14px;overflow:auto}
+.card{width:min(620px,100%);background:#fff;border-radius:22px;padding:clamp(16px,4vw,30px);box-shadow:0 10px 0 var(--sun)}
+.card h2{font-size:20px;line-height:1.2}
+.hd{display:flex;justify-content:space-between;gap:12px;align-items:center}
+#clock{font-weight:900;font-size:24px;font-variant-numeric:tabular-nums}
+#clock.low{color:var(--red)}
+#expr{font-size:clamp(30px,7vw,46px);font-weight:500;text-align:center;margin:22px 0;line-height:1.3;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#opts button{min-height:74px;border:0;border-radius:14px;background:#d8f4fc;font-size:26px;font-weight:500;padding:6px}
+#opts button:hover:enabled{background:var(--sun)}
+#opts .yes{background:var(--ok)!important;color:#fff}
+#opts .bad{background:var(--red)!important;color:#fff}
+#inp{font-size:24px;text-align:center}
+#keys{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:10px 0}
+#keys button{min-height:46px;border:0;border-radius:10px;background:#d8f4fc;font-weight:700;font-size:20px;padding:0}
+.hint{font-size:14px}
+#sol{margin-top:16px}
+#sol h2{font-size:24px;font-weight:900;margin-bottom:8px}
+#sol .ln,.rv .ln{font-size:22px;padding:5px 0;overflow-x:auto;overflow-y:hidden}
+#sol .btn{margin-top:12px}
+
+/* Формули */
+.mx{white-space:nowrap}
+.mx sup{font-size:.62em;line-height:0;vertical-align:.75em}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.8em;line-height:1.15;margin:0 .1em}
+.fr>span{padding:0 .18em}.fr>span:first-child{border-bottom:.07em solid}
+.fr sup{vertical-align:.5em}
+.tall{display:inline-flex;align-items:stretch;vertical-align:middle}
+.tall>.b{display:flex;align-items:center;padding:.08em 0}
+.tall>.l,.tall>.r{width:.26em;border:0 solid}
+.tall>.l{border-left-width:.07em;border-radius:100% 0 0 100%/50% 0 0 50%}
+.tall>.r{border-right-width:.07em;border-radius:0 100% 100% 0/0 50% 50% 0}
+.tall>sup{align-self:flex-start;line-height:1;margin-top:-.25em;margin-left:.1em}
+
+#res{background:#fff;border-radius:18px;padding:clamp(16px,3vw,28px);margin-bottom:18px}
+#res h2{font-size:clamp(30px,5vw,44px);line-height:1.05;font-weight:900;margin-bottom:12px}
+.st{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px;margin-bottom:16px}
+.st b{display:block;font-size:19px}.bar{height:14px;background:#d8f4fc;border-radius:7px;overflow:hidden;margin:4px 0}
+.bar i{display:block;height:100%;background:var(--sea)}
+.rv{margin-top:18px;border-top:2px solid #d8f4fc;padding-top:14px}
+.rv>div{padding:8px 0;border-bottom:1px solid #d8f4fc}
+@media(max-width:640px){
+ form{grid-template-columns:minmax(0,1fr)}
+ .seas{grid-template-columns:minmax(0,1fr)}.sea.first{order:-1}
+ .sea{max-width:430px}#status{min-height:104px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition:none!important}.flame{animation:none!important}#boom{animation:none!important}}
+</style>
+</head>
+<body>
+
+<main id="home">
+ <div class="hero">
+  <svg id="scene" viewBox="0 0 1200 400" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+   <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#54cdfb"/><stop offset="1" stop-color="#d6f7ff"/></linearGradient>
+    <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff6a3d"/><stop offset="1" stop-color="#d42a14"/></linearGradient>
+    <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#17b4dc"/><stop offset="1" stop-color="#0093c4"/></linearGradient>
+   </defs>
+   <path fill="url(#sky)" d="M0 0h1200v400H0z"/>
+   <circle cx="1060" cy="84" r="72" fill="#fff0a8"/><circle cx="1060" cy="84" r="50" fill="#ffd02b"/>
+   <g fill="#fff"><path d="M640 92q8-34 44-28 18-36 56-18 38-6 40 28 30 2 28 24H632q-8-2 8-6z"/></g>
+   <path d="M430 290q60-70 120-52 40-40 92-8 50 14 80 60z" fill="#63b99a"/><path d="M560 290q30-44 70-46 60 10 92 46z" fill="#3f9a7f"/>
+   <g><path d="M572 240l8-100h28l8 100z" fill="#fff"/><path d="M577 180l2-22h30l2 22zM574 222l2-20h36l2 20z" fill="#f0371c"/><path d="M574 140h40v-8h-40z" fill="#053a66"/><path d="M580 132v-20h28v20z" fill="#ffd02b"/><path d="M574 112l20-18 20 18z" fill="#f0371c"/><path d="M608 112l150-30v50l-150-8z" fill="#fff6c9" opacity=".7"/></g>
+   <path d="M0 284q100-14 200 0t200 0 200 0 200 0 200 0 200 0v120H0z" fill="#5fd3ee"/>
+   <g>
+    <path d="M706 290l34 72h330q48-22 72-84l-76 12z" fill="url(#hull)"/><path d="M724 328l16 34h330q22-10 38-30z" fill="#9c1b10"/>
+    <path d="M800 290v-44h190v44z" fill="#fff"/><path d="M940 290v-44h50v44z" fill="#cdeaf4"/>
+    <path d="M836 246v-40h104v40z" fill="#fff"/><path d="M836 216h104v14H836z" fill="#053a66"/>
+    <path d="M866 206v-52h40v52z" fill="#053a66"/><path d="M866 166h40v14h-40z" fill="#ffd02b"/>
+    <path d="M884 154q-26-22 2-36-10-30 30-34 34-2 24 24-4 18-26 18-2 20-30 28z" fill="#fff" opacity=".85"/>
+    <g fill="#053a66"><circle cx="826" cy="268" r="8"/><circle cx="856" cy="268" r="8"/><circle cx="886" cy="268" r="8"/><circle cx="916" cy="268" r="8"/></g>
+    <path d="M1006 290q0-32 30-32t30 28z" fill="#053a66"/><path d="M1042 262l86-32 5 12-84 34z" fill="#053a66"/>
+    <path d="M742 290q0-26 24-26t24 26z" fill="#053a66"/><path d="M760 270l-62-28 5-11 64 27z" fill="#053a66"/>
+    <path d="M1001 246V150" stroke="#053a66" stroke-width="5"/><path d="M1003 150h50v17h-50z" fill="#0a7be0"/><path d="M1003 167h50v17h-50z" fill="#ffd02b"/>
+   </g>
+   <path d="M0 340q60-24 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0v62H0z" fill="url(#w1)"/>
+   <path d="M0 340q60-24 120 0t120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0 120 0" fill="none" stroke="#e9fbff" stroke-width="5"/>
+   <path d="M0 378q50-18 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0 100 0v24H0z" fill="#0093c4"/>
+  </svg>
+  <div><h1>Морський бій: степені</h1><p>Обчисли степінь із цілим показником, щоб вистрілити.</p></div>
+ </div>
+ <section id="setup">
+  <form id="f">
+   <fieldset class="w"><legend>Хто грає</legend><div class="seg">
+    <label><input type="radio" name="mode" value="cpu" checked>Проти комп'ютера<small>Один гравець або весь клас</small></label>
+    <label><input type="radio" name="mode" value="team">Дві команди<small>По черзі на одному екрані чи дошці</small></label></div></fieldset>
+   <fieldset id="fc"><legend>Комп'ютерний капітан</legend><div class="seg">
+    <label><input type="radio" name="ai" value="0">Юнга</label><label><input type="radio" name="ai" value="1" checked>Боцман</label><label><input type="radio" name="ai" value="2">Адмірал</label></div></fieldset>
+   <fieldset id="ft" hidden><legend>Назви команд</legend><div class="two"><label>Перша<input class="txt" id="n0" maxlength="18" value="Дельфіни"></label><label>Друга<input class="txt" id="n1" maxlength="18" value="Акули"></label></div></fieldset>
+   <fieldset><legend>Розстановка кораблів</legend><div class="seg">
+    <label><input type="radio" name="place" value="auto" checked>Випадкова</label><label><input type="radio" name="place" value="hand">Власноруч</label></div></fieldset>
+   <fieldset class="w"><legend>Завдання</legend><div class="seg" id="lv"></div></fieldset>
+   <fieldset><legend>Відповідь</legend><div class="seg">
+    <label><input type="radio" name="ans" value="pick" checked>Вибрати з 4</label><label><input type="radio" name="ans" value="type">Ввести самому</label></div></fieldset>
+   <fieldset><legend>Час на завдання</legend><div class="seg">
+    <label style="flex-basis:80px"><input type="radio" name="time" value="0" checked>Без меж</label><label style="flex-basis:60px"><input type="radio" name="time" value="30">30 с</label><label style="flex-basis:60px"><input type="radio" name="time" value="60">60 с</label><label style="flex-basis:60px"><input type="radio" name="time" value="90">90 с</label></div></fieldset>
+   <div class="w row" style="grid-column:1/-1"><button class="btn fire" id="start" style="font-size:20px;min-height:56px;padding-inline:34px">У бій!</button><button type="button" class="btn go" id="resume" hidden>Продовжити незавершену гру</button></div>
+  </form>
+  <details><summary>Правила гри</summary><ul>
+   <li>Флот: 1 чотирипалубний, 2 трипалубні, 3 двопалубні та 4 однопалубні кораблі. Кораблі не торкаються один одного навіть кутами.</li>
+   <li>Обери клітинку в чужих водах і розв'яжи приклад. Правильна відповідь — постріл.</li>
+   <li>Влучання позначає вогник, і ти стріляєш ще раз. Промах позначає хрестик, і хід переходить супернику.</li>
+   <li>Неправильна відповідь або вичерпаний час — гармата не стріляє, хід переходить, а гра показує розв'язання.</li>
+   <li>Коли корабель потоплено, клітинки навколо нього позначаються крапками: там кораблів бути не може.</li>
+   <li>Якщо урок закінчується, натисни «Завершити»: переможе той, хто підбив більше палуб.</li></ul></details>
+ </section>
+</main>
+
+<main id="place" class="scr" hidden><div class="in">
+ <div class="top"><h2 id="pt"></h2><button class="btn" id="pb">До налаштувань</button></div>
+ <div class="seas">
+  <div class="sea target"><div class="board" id="pbd"></div></div>
+  <div id="dock"><p id="ph" aria-live="polite"></p><div id="ships"></div>
+   <div class="row"><button class="btn" id="rot" style="background:#d8f4fc"></button><button class="btn" id="rnd" style="background:#d8f4fc">Випадково</button><button class="btn" id="clr" style="background:#d8f4fc">Очистити</button></div>
+   <button class="btn fire" id="ready">Готово</button></div>
+ </div></div></main>
+
+<main id="play" class="scr" hidden><div class="in">
+ <div class="top"><h2>Морський бій: степені</h2><div class="row"><button class="btn" id="snd"></button><button class="btn" id="end">Завершити</button><button class="btn" id="menu">До налаштувань</button></div></div>
+ <section id="res" hidden></section>
+ <div id="status" aria-live="polite"><div id="turn"></div><div id="msg"></div></div>
+ <div class="seas" id="seas"><div class="sea" id="s0"></div><div class="sea" id="s1"></div></div>
+</div></main>
+
+<div class="veil" id="veil" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="tt">
+ <div class="hd"><h2 id="tt"></h2><span id="clock"></span></div>
+ <div id="expr"></div>
+ <div id="opts"></div>
+ <form id="tf" style="all:unset;display:block"><input class="txt" id="inp" autocomplete="off" inputmode="none" aria-label="Відповідь"><div id="keys"></div>
+  <div class="row"><button class="btn fire" id="send">Вогонь!</button><span class="hint" id="ih"></span></div></form>
+ <div id="sol" aria-live="assertive"></div>
+</div></div>
+<div class="veil" id="ask" hidden><div class="card" role="dialog" aria-modal="true" aria-labelledby="at"><h2 id="at"></h2><div class="row" style="margin-top:18px"><button class="btn fire" id="ay"></button><button class="btn" id="an" style="background:#d8f4fc"></button></div></div></div>
+
+<script>
+{
+const $=i=>document.getElementById(i), R=Math.random, ri=(a,b)=>a+Math.floor(R()*(b-a+1)), pick=a=>a[ri(0,a.length-1)];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=ri(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- Дроби ---------- */
+const gcd=(a,b)=>b?gcd(b,a%b):Math.abs(a);
+const Q=(n,d=1)=>{if(d<0){n=-n;d=-d}const g=gcd(n,d)||1;return{n:n/g||0,d:d/g}};
+const mul=(a,b)=>Q(a.n*b.n,a.d*b.d), inv=a=>Q(a.d,a.n), neg=a=>Q(-a.n,a.d), add=(a,b)=>Q(a.n*b.d+b.n*a.d,a.d*b.d);
+const pw=(q,e)=>{const p=Q(q.n**Math.abs(e),q.d**Math.abs(e));return e<0?inv(p):p};
+const key=q=>q.n+'/'+q.d, same=(a,b)=>key(a)===key(b);
+
+/* ---------- Вирази ---------- */
+const N=(n,d=1,f)=>({t:'n',n,d,f:f||(d===1?'int':'frac')});
+const D=x=>{const k=(String(x).split('.')[1]||'').length,q=Q(Math.round(x*10**k),10**k);return N(q.n,q.d,'dec')};
+const M=(s,w,n,d)=>N(s*(w*d+n),d,'mix');
+const P=(b,e)=>e===1?b:({t:'p',b,e}), B=(o,a,b)=>({t:'b',o,a,b});
+const ev=(x,f=pw)=>{if(x.t==='n')return Q(x.n,x.d);if(x.t==='p')return f(ev(x.b,f),x.e);
+ const a=ev(x.a,f),b=ev(x.b,f);return x.o==='·'?mul(a,b):x.o===':'?mul(a,inv(b)):x.o==='+'?add(a,b):add(a,neg(b))};
+const num=n=>(n<0?'−':'')+Math.abs(n);
+const fr=(a,b)=>`<span class="fr"><span>${a}</span><span>${b}</span></span>`;
+const lit=x=>{const s=x.n<0?'−':'',n=Math.abs(x.n);
+ if(x.f==='dec')return s+String(n/x.d).replace('.',',');
+ if(x.d===1)return s+n;
+ if(x.f==='mix'&&n>x.d)return s+Math.floor(n/x.d)+fr(n%x.d,x.d);
+ return s+fr(n,x.d)};
+const sup=e=>`<sup>${typeof e==='number'?num(e):e}</sup>`;
+const powH=(b,e)=>{const h=H(b);
+ if(h.includes('class="fr"')||h.includes('class="tall"'))return`<span class="tall"><span class="l"></span><span class="b">${h}</span><span class="r"></span>${sup(e)}</span>`;
+ return (b.t==='p'||b.n<0?`(${h})`:h)+sup(e)};
+const H=x=>x.t==='n'?lit(x):x.t==='p'?powH(x.b,x.e):`${H(x.a)} ${x.o} ${H(x.b)}`;
+const isTen=d=>[10,100,1000,10000,100000].includes(d);
+/* відповідь: десятковий дріб для 1/10, 1/100…, інакше мішаний чи звичайний */
+const fmt=q=>lit(N(q.n,q.d,isTen(q.d)?'dec':'mix'));
+const mx=h=>`<span class="mx">${h}</span>`;
+
+/* ---------- Розв'язання ---------- */
+const uniq=a=>a.filter((x,i)=>!i||x!==a[i-1]);
+const improper=q=>q.d>1&&!isTen(q.d)&&Math.abs(q.n)>q.d?[lit(N(q.n,q.d,'frac'))]:[];
+function chain(b,e){ // b — число, e — показник
+ const out=[powH(b,e)],v=pw(b,e),k=Math.abs(e);let q=N(b.n,b.d,b.d>1?'frac':'int');
+ if(e===0)return[...out,'1'];
+ if((b.f==='dec'||b.f==='mix'))out.push(e===1?H(q):powH(q,e));
+ if(e<0){const i=Q(b.d,b.n);
+  if(q.d===1)out.push(fr(1,k===1?(q.n<0?`(${num(q.n)})`:q.n):powH(q,k)));
+  else if(k>1)out.push(powH(N(i.n,i.d),k))}
+ return uniq([...out,...improper(v),fmt(v)]);
+}
+function solve(x){
+ if(x.t==='p'&&x.b.t==='n')return[chain(x.b,x.e).join(' = ')];
+ const ps=[];const val=(y,second)=>{const q=ev(y);if(y.t==='p')ps.push(chain(y.b,y.e).join(' = '));const h=y.t==='p'?lit(N(q.n,q.d,'frac')):H(y);return second&&q.n<0?`(${h})`:h};
+ const a=val(x.a),b=val(x.b,true),v=ev(x);
+ return[...ps,uniq([H(x),`${a} ${x.o} ${b}`,...improper(v),fmt(v)]).join(' = ')];
+}
+
+/* ---------- Генератори завдань ---------- */
+const FR=[[2,3],[3,2],[3,4],[4,3],[2,5],[5,2],[3,5],[5,3],[4,5],[5,4],[5,6],[2,7],[3,7],[4,7],[3,8],[7,10],[9,10]];
+const s=()=>R()<.5?-1:1;
+const small=(b,n,max=1300)=>Math.abs(b)**n<=max;
+const expFor=(b,m=5,max=700)=>{let k=1;while(k<m&&small(b,k+1,max))k++;return ri(1,k)};
+const par=e=>e<0?`(${num(e)})`:num(e);
+const prop=(x,b,e,rule,wrong)=>({x,sol:[[H(x),powH(b,rule),...chain(b,e)].join(' = ')],wrong:wrong.filter(k=>Math.abs(k)<9).map(k=>pw(b,k))});
+const baseC=()=>pick([()=>N(ri(2,9)),()=>N(ri(2,9)),()=>N(1,ri(2,9)),()=>N(1,ri(2,9)),()=>D(pick([.1,.2,.5])),()=>N(...pick([[2,3],[3,4],[2,5]]))])();
+const lim=b=>{const m=Math.max(Math.abs(b.n),b.d);return m<=2?6:m<=3?4:m<=5?3:m<=10?2:1};
+const GEN=[
+[ // вправа 9.6
+ ()=>{const a=ri(2,12);return P(N(a),-Math.max(a<5?2:1,expFor(a)))},
+ ()=>{const a=ri(2,11);return P(N(-a),-expFor(a))},
+ ()=>P(N(-1),-ri(2,15)),
+ ()=>P(N(10*s()),-ri(2,4)),
+ ()=>{const b=ri(2,10);return P(N(s(),b),-expFor(b))},
+ ()=>{const[a,b]=pick(FR);return P(N(s()*a,b),-ri(1,Math.max(a,b)>5?2:3))},
+ ()=>{const[w,n,d]=pick([[1,1,2],[1,1,3],[2,1,2],[1,2,3],[1,1,4],[2,1,5],[3,1,3],[1,1,5],[2,1,3],[1,3,4]]);return P(M(s(),w,n,d),-ri(1,w*d+n>5?2:3))},
+ ()=>P(D(s()*pick([.1,.2,.5,.25,.4])),-ri(1,3)),
+ ()=>P(D(s()*pick([1.2,1.5,2.5,.3,.6,.8])),-ri(1,2))],
+[ // вправа 9.14
+ ()=>{const[a,m]=pick([[2,5],[3,4],[5,3],[2,4],[3,3],[4,3],[6,2],[7,2],[10,2]]);return B('·',N(a**m*s()),P(N(a),-(m+ri(-1,2)||1)))},
+ ()=>B('·',N(s()*pick([4,5,15,20,25,50,75,120,250])),P(N(10),-ri(1,3))),
+ ()=>{const[a,b]=pick([[27,18],[12,18],[20,15],[14,21],[24,16],[30,12],[9,12],[16,20]]);return B('·',N(a),P(N(-b),-1))},
+ ()=>{const d=ri(3,7);return B('·',M(1,ri(1,3),pick([1,d-1]),d),P(N(s(),d),-1))},
+ ()=>{const m=ri(2,5);return B('+',B('·',N(s()*2**ri(1,4)),P(N(2),-m)),P(N(ri(3,9)),0))},
+ ()=>{const[a,b]=pick([[8,6],[4,6],[2,3],[6,4],[3,6],[5,10],[4,8],[6,9],[10,4]]);return B(pick(['+','−']),P(N(a),-2),P(N(b),-1))},
+ ()=>B(pick(['+','−']),P(D(pick([2.5,.5,.2,.4,1.25,1.5,.8])),-1),P(N(-ri(3,19)),0)),
+ ()=>{const a=ri(2,5);return B(pick(['+','−']),P(N(a),-3),P(N(-a),-2))},
+ ()=>B('+',P(N(-pick([2,4,8])),-2),P(D(pick([.4,.5,.8,.2])),-1)),
+ ()=>B('·',P(N(1,ri(2,9)),-2),P(N(10),-ri(1,3))),
+ ()=>{const[a,b,c]=pick([[2,4,7],[2,4,5],[3,6,7],[2,4,3],[3,6,5],[2,4,9]]);return B(':',P(N(a,c),-3),P(N(b,c),-2))},
+ ()=>B('+',P(D(pick([1.25,2.5,.5])),-2),P(D(pick([2.5,.5])),-pick([1,3])))],
+[ // властивості степеня
+ ()=>{const b=baseC(),k=ri(-lim(b),lim(b));let m=ri(3,12)*s();if(m===k)m++;return prop(B('·',P(b,m),P(b,k-m)),b,k,`${num(m)}+${par(k-m)}`,[-k,k+1,k-1])},
+ ()=>{const b=baseC(),k=ri(-lim(b),lim(b)-1||0);return k===0?GEN[2][0]():prop(B('·',P(b,k-1),b),b,k,`${num(k-1)}+1`,[k-1,-k,1-k])},
+ ()=>{const b=baseC(),k=ri(-lim(b),lim(b)),m=ri(4,16)*s();return prop(B(':',P(b,m),P(b,m-k)),b,k,`${num(m)}−${par(m-k)}`,[-k,k+1,k-1])},
+ ()=>{const b=N(ri(3,15));return prop(B(':',b,P(b,-1)),b,2,'1−(−1)',[0,-2,1])},
+ ()=>{const b=baseC(),e=-ri(5,20);return prop(B(':',P(b,e),P(b,e)),b,0,`${num(e)}−${par(e)}`,[1,-1,2])},
+ ()=>{const b=baseC();const c=[[-1,2],[-1,-2],[-2,-1],[2,-1],[-2,3],[-2,2],[2,-2],[-1,4],[-1,3],[-3,-1],[-2,-2]].filter(([m,n])=>Math.abs(m*n)<=lim(b)+(lim(b)<3?1:0)&&!(lim(b)===1&&Math.abs(m*n)>1));const[m,n]=pick(c.length?c:[[-1,2]]);return prop(P(P(b,m),n),b,m*n,`${num(m)}·${par(n)}`,[m+n,-m*n,m-n])},
+ ()=>prop(P(P(D(.1),-1),ri(2,4)),D(.1),0,'0',[]), // замінюється нижче
+ ()=>{const b=N(...pick([[1,19],[2,7],[-3,8],[17,1],[-12,1]])),m=-ri(2,9);return prop(P(P(b,m),0),b,0,`${num(m)}·0`,[1,-1])}]
+];
+GEN[2][6]=()=>{const n=ri(2,4);return prop(P(P(D(.1),-1),n),D(.1),-n,`−1·${n}`,[n,n-1,1-n])};
+
+const SLIP=[ // типові помилки учнів
+ (q,e)=>e<0?neg(pw(q,-e)):e===0?Q(0):pw(q,e),
+ (q,e)=>e<0?pw(q,-e):e===0?q:pw(q,e),
+ (q,e)=>e===0?Q(0):mul(q,Q(e)),
+ (q,e)=>e<0?neg(pw(q,e)):e===0?Q(-1):pw(q,e),
+ (q,e)=>e<0?inv(mul(q,Q(-e))):pw(q,e)];
+function options(x,extra=[]){
+ const a=ev(x),seen=new Set([key(a)]),out=[];
+ const tryAdd=q=>{if(q&&out.length<3&&Number.isSafeInteger(q.n)&&Number.isSafeInteger(q.d)&&q.d>0&&Math.abs(q.n)<1e5&&q.d<1e5&&!seen.has(key(q))){seen.add(key(q));out.push(q)}};
+ const good=[...extra];for(const f of SLIP){let q=null;try{q=ev(x,f)}catch{}if(q&&Number.isFinite(q.n)&&q.d)good.push(q)}
+ shuffle(good).forEach(tryAdd);
+ shuffle([neg(a),...(a.n?[inv(a),neg(inv(a))]:[])]).forEach(tryAdd);
+ for(let i=1;out.length<3;i++){tryAdd(add(a,Q(i)));tryAdd(add(a,Q(-i)))}
+ return shuffle([a,...out]);
+}
+const recent=[];
+function makeTask(lv){
+ for(let i=0;;i++){
+  const L=lv<3?lv:ri(0,2),g=pick(GEN[L])(),x=g.x||g,h=H(x),a=ev(x);
+  if(i<60&&(recent.includes(h)||Math.abs(a.n)>2500||a.d>2500&&!isTen(a.d)))continue;
+  recent.push(h);if(recent.length>40)recent.shift();
+  return{h,a,sol:g.sol||solveAny(x),opts:options(x,g.wrong)};
+ }
+}
+function solveAny(x){ // −8·2⁻⁴+3⁰: спершу степені, тоді добуток, тоді сума
+ if(x.t==='b'&&x.a.t==='b'){const i=x.a,c=ev(i),e=ev(x.b),v=ev(x),p=ev(i.b);
+  return[chain(i.b.b,i.b.e).join(' = '),chain(x.b.b,x.b.e).join(' = '),uniq([H(x),`${H(i.a)} ${i.o} ${lit(N(p.n,p.d))} ${x.o} ${lit(N(e.n,e.d))}`,`${lit(N(c.n,c.d))} ${x.o} ${lit(N(e.n,e.d))}`,fmt(v)]).join(' = ')]}
+ return solve(x)}
+/* відповідь з клавіатури: 1/49, -2 10/27, 0,01 */
+function parse(t){
+ t=t.trim().replace(/[−–—]/g,'-').replace(/\./g,',').replace(/\s*\/\s*/g,'/').replace(/^([-+])\s+/,'$1').replace(/\s+/g,' ');
+ let m;
+ if(m=t.match(/^([-+]?)(\d{1,9})(?:,(\d{1,8}))?$/)){const k=(m[3]||'').length;return Q((m[1]==='-'?-1:1)*Number(m[2]+(m[3]||'')),10**k)}
+ if(m=t.match(/^([-+]?)(?:(\d{1,6}) )?(\d{1,7})\/(-?)(\d{1,7})$/)){const d=+m[5];if(!d||m[2]&&m[4])return null;return Q((m[1]==='-'?-1:1)*(m[4]?-1:1)*((+m[2]||0)*d+ +m[3]),d)}
+ return null;
+}
+
+/* ---------- Флот ---------- */
+const FLEET=[4,3,3,2,2,2,1,1,1,1],DECKS=20,LET=[...'АБВГДЕЄЖЗИ'];
+const cellName=i=>LET[i%10]+(Math.floor(i/10)+1);
+const cells=x=>Array.from({length:x.l},(_,i)=>(x.r+(x.v?i:0))*10+x.c+(x.v?0:i));
+const inside=x=>x.r>=0&&x.c>=0&&(x.v?x.r+x.l<=10&&x.c<10:x.c+x.l<=10&&x.r<10);
+const around=x=>{const o=[],own=cells(x);for(let r=x.r-1;r<=x.r+(x.v?x.l:1);r++)for(let c=x.c-1;c<=x.c+(x.v?1:x.l);c++)if(r>=0&&r<10&&c>=0&&c<10&&!own.includes(r*10+c))o.push(r*10+c);return o};
+const fits=(x,list)=>{if(!inside(x))return false;const z=new Set([...cells(x),...around(x)]);return!list.some(y=>cells(y).some(i=>z.has(i)))};
+function randomFleet(){for(;;){const out=[];for(const l of FLEET){let ok=0;for(let t=0;t<300&&!ok;t++){const x={l,r:ri(0,9),c:ri(0,9),v:R()<.5};if(fits(x,out)){out.push(x);ok=1}}if(!ok)break}if(out.length===10)return out}}
+const sunk=(p,x)=>cells(x).every(i=>p.m[i]===2);
+const hits=p=>p.m.filter(v=>v===2).length;
+function fire(p,i){
+ const x=p.ships.find(y=>cells(y).includes(i));
+ if(!x){p.m[i]=1;return'miss'}
+ p.m[i]=2;
+ if(!sunk(p,x))return'hit';
+ around(x).forEach(j=>{if(!p.m[j])p.m[j]=3});
+ return'sunk';
+}
+function aiPick(p,lv){
+ const open=i=>!p.m[i],alive=p.ships.filter(x=>!sunk(p,x)),dead=new Set(p.ships.filter(x=>sunk(p,x)).flatMap(cells));
+ const hot=[];p.m.forEach((v,i)=>{if(v===2&&!dead.has(i))hot.push(i)});
+ const all=[...Array(100).keys()].filter(open);
+ if(hot.length){ // добиваємо пораненого
+  const cand=new Set(),add=(r,c)=>{if(r>=0&&r<10&&c>=0&&c<10&&open(r*10+c))cand.add(r*10+c)};
+  const rs=hot.map(i=>Math.floor(i/10)),cs=hot.map(i=>i%10),r0=Math.min(...rs),r1=Math.max(...rs),c0=Math.min(...cs),c1=Math.max(...cs);
+  if(hot.length===1||c1>c0){add(r0,c0-1);add(r0,c1+1)}
+  if(hot.length===1||r1>r0){add(r0-1,c0);add(r1+1,c0)}
+  if(cand.size)return pick([...cand]);
+ }
+ if(!lv)return pick(all);
+ const w=Array(100).fill(0); // де ще може стояти корабель
+ for(const l of alive.map(x=>x.l))for(const v of[0,1])for(let r=0;r<10;r++)for(let c=0;c<10;c++){const x={l,r,c,v};if(inside(x)){const cs=cells(x);if(cs.every(open))cs.forEach(i=>w[i]++)}}
+ const best=Math.max(...all.map(i=>w[i])),cut=lv===2?best*.93:best*.6;
+ return pick(all.filter(i=>w[i]>=cut));
+}
+
+/* ---------- Малюнки ---------- */
+function shipArt(l,v,cls='',at=''){
+ const w=l*40,t=[];
+ for(let i=0;i<l;i++){const x=i*40+20-(i===l-1?4:0);
+  t.push(i%2===0||l===1?`<path d="M${x} 18h15v4h-15z" fill="#053a66"/><circle cx="${x}" cy="20" r="7" fill="#053a66"/><circle cx="${x-1}" cy="18.500" r="3" fill="#4d86b0"/>`:`<rect x="${x-10}" y="12" width="20" height="16" rx="3" fill="#fff"/><rect x="${x-10}" y="22" width="20" height="6" rx="3" fill="#b9d9e6"/><rect x="${x+3}" y="14" width="4" height="12" fill="#f0371c"/>`)}
+ const g=`<path d="M8 6H${w-20}Q${w-8} 9 ${w-2} 20Q${w-8} 31 ${w-20} 34H8Q3 34 3 28V12Q3 6 8 6z" fill="#e2491f"/><path d="M8 20H${w-2}Q${w-8} 31 ${w-20} 34H8Q3 34 3 28V20z" fill="#b92f12"/><path d="M9 10H${w-21}Q${w-13} 12 ${w-8} 20Q${w-13} 28 ${w-21} 30H9Q7 30 7 27V13Q7 10 9 10z" fill="#ffb05c"/>${t.join('')}`;
+ return`<svg class="${cls}" ${at} viewBox="0 0 ${v?`40 ${w}`:`${w} 40`}" aria-hidden="true">${v?`<g transform="translate(40 0) rotate(90)">${g}</g>`:g}</svg>`;
+}
+const FLAME='<g class="flame"><path d="M20 2c2 8 13 12 13 23 0 8-6 13-13 13S7 33 7 25c0-6 4-9 5-14 3 2 4 4 4 7 3-4 5-9 4-16z" fill="#ff5a1f"/><path d="M21 13c1 6 7 8 7 15 0 5-4 8-8 8s-8-3-8-8c0-4 2-5 3-8 2 1 3 3 3 4 2-3 4-6 3-11z" fill="#ffc21a"/><path d="M20 24c1 3 4 4 4 7s-2 5-4 5-4-2-4-5 3-4 4-7z" fill="#fff7c2"/></g>';
+const CROSS='<path d="M10 10L30 30M30 10L10 30" stroke="#053a66" stroke-width="6" stroke-linecap="round"/>';
+const at=(r,c)=>`grid-area:${r+2}/${c+2}`;
+const labels=LET.map((x,i)=>`<span class="lab" style="grid-area:1/${i+2}">${x}</span><span class="lab" style="grid-area:${i+2}/1">${i+1}</span>`).join('');
+const shipOn=(x,cls='')=>shipArt(x.l,x.v,'ship '+cls,`style="grid-area:${x.r+2}/${x.c+2}/span ${x.v?x.l:1}/span ${x.v?1:x.l}"`);
+
+/* ---------- Звук ---------- */
+let AC=null,muted=false;
+const wake=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume().catch(()=>{})}catch{}};
+function tone(f,t,d,type='square',v=.12,f2){if(!AC||muted)return;const o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+t;o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(v,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+d);o.connect(g).connect(AC.destination);o.start(t0);o.stop(t0+d+.02)}
+function noise(t,d,f,f2,v){if(!AC||muted)return;const n=Math.floor(AC.sampleRate*d),b=AC.createBuffer(1,n,AC.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(R()*2-1)*(1-i/n)**2;const q=AC.createBufferSource(),l=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+t;l.frequency.setValueAtTime(f,t0);l.frequency.exponentialRampToValueAtTime(f2,t0+d);g.gain.value=v;q.buffer=b;q.connect(l).connect(g).connect(AC.destination);q.start(t0)}
+const tune=(a,type,v)=>a.forEach(([f,t,d])=>tone(f,t,d,type,v));
+const boomS=()=>{noise(0,.7,1400,60,.7);tone(120,0,.5,'sine',.4,35)},splash=()=>noise(0,.6,500,3500,.35);
+const SND={
+ hit(){boomS();tune([[523,.25,.12],[659,.37,.12],[784,.49,.12],[1047,.61,.35]],'square',.1)},
+ sunk(){boomS();noise(.2,.8,900,50,.6);tune([[523,.3,.12],[523,.43,.12],[523,.56,.12],[698,.69,.25],[880,.95,.25],[1047,1.2,.5]],'square',.1)},
+ miss(){splash();tune([[392,.3,.18],[349,.5,.18],[294,.7,.4]],'triangle',.2)},
+ wrong(){tone(170,0,.22,'sawtooth',.13);tone(120,.25,.45,'sawtooth',.13)},
+ hurt(){boomS();tune([[440,.25,.2],[330,.47,.2],[440,.69,.2],[220,.91,.45]],'sawtooth',.07)},
+ phew(){splash();tune([[587,.35,.1],[784,.46,.2]],'sine',.15)},
+ win(){tune([[523,0,.15],[659,.16,.15],[784,.32,.15],[1047,.48,.3],[784,.8,.15],[1047,.96,.7],[1319,.96,.7]],'square',.09)},
+ lose(){tune([[392,0,.3],[370,.32,.3],[349,.64,.3],[330,.96,.9]],'sawtooth',.09)}};
+
+/* ---------- Стан ---------- */
+let G=null,busy=false,left=0,tick=0,timers=[];
+const KEY='sea-battle-powers-v1',store=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem(k));v===null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch{return null}};
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const halt=()=>{timers.forEach(clearTimeout);timers=[];clearInterval(tick);busy=false;$('boom')?.remove()};
+const save=()=>store(KEY,G&&!G.over?G:null);
+const show=id=>{for(const i of['home','place','play'])$(i).hidden=i!==id;$('veil').hidden=$('ask').hidden=true;$('play').inert=false;window.scrollTo(0,0)};
+const cpu=()=>G.mode==='cpu';
+const blank=ships=>({ships,m:Array(100).fill(0)});
+
+/* ---------- Налаштування ---------- */
+const LV=[['Обчислення степеня',P(N(-3,4),-3)],['Вирази зі степенями',B('·',N(81),P(N(3),-5))],['Властивості степеня',B('·',P(N(2),7),P(N(2),-6))],['Усе разом',null]];
+$('lv').innerHTML=LV.map(([t,x],i)=>`<label style="flex-basis:200px"><input type="radio" name="level" value="${i}" ${i===3?'checked':''}>${t}<small>${x?'Наприклад, '+mx(H(x)):'Завдання всіх трьох типів'}</small></label>`).join('');
+const F=$('f'),sync=()=>{const t=F.mode.value==='team';$('ft').hidden=!t;$('fc').hidden=t};
+F.onchange=()=>{sync();store(KEY+'-set',Object.fromEntries(['mode','ai','place','level','ans','time'].map(k=>[k,F[k].value])))};
+const home=()=>{halt();G=null;const s=store(KEY);$('resume').hidden=!(s&&s.p&&!s.over);show('home')};
+$('resume').onclick=()=>{wake();const s=store(KEY);if(s){G=s;enter()}};
+F.onsubmit=e=>{e.preventDefault();wake();halt();
+ const team=F.mode.value==='team',nm=[$('n0').value.trim()||'Перша команда',$('n1').value.trim()||'Друга команда'];
+ if(nm[0]===nm[1])nm[1]+=' 2';
+ G={mode:F.mode.value,ai:+F.ai.value,level:+F.level.value,ans:F.ans.value,time:+F.time.value,hand:F.place.value==='hand',names:team?nm:['Ти','Комп\'ютер'],p:[blank(randomFleet()),blank(randomFleet())],st:[0,1].map(()=>({ok:0,bad:0})),turn:0,task:null,err:[],over:null,msg:''};
+ G.hand?setupFleet(0):enter();
+};
+
+/* ---------- Розстановка ---------- */
+let PL=null;
+function setupFleet(w){PL={w,v:false,list:[],sel:0,bad:-1};
+ const go=()=>{show('place');drawPlace()};
+ if(G.mode==='team'){show('place');drawPlace();ask(`Розставляє команда «${G.names[w]}». Суперники відвертаються від екрана.`,'Ми готові',go)}else go()}
+const leftShips=()=>{const a=[...FLEET];PL.list.forEach(x=>a.splice(a.indexOf(x.l),1));return a};
+function drawPlace(msg){
+ const rest=leftShips();if(!rest.includes(PL.l))PL.l=rest[0];
+ $('pt').textContent=G.mode==='team'?`Флот команди «${G.names[PL.w]}»`:'Розстав свій флот';
+ $('pbd').innerHTML=labels+Array.from({length:100},(_,i)=>`<button type="button" class="c ${(i+Math.floor(i/10))%2?'k':''}" data-i="${i}" tabindex="${i?-1:0}" aria-label="${cellName(i)}${PL.list.some(x=>cells(x).includes(i))?', корабель':''}" style="${at(Math.floor(i/10),i%10)}"></button>`).join('')+PL.list.map(x=>shipOn(x)).join('');
+ $('ships').innerHTML=rest.map((l,i)=>`<button type="button" data-l="${l}" class="${rest.indexOf(PL.l)===i?'on':''}" aria-label="Корабель, палуб: ${l}">${shipArt(l)}</button>`).join('');
+ $('rot').textContent=PL.v?'Напрям: вертикально':'Напрям: горизонтально';
+ $('ph').textContent=msg||(rest.length?'Обери корабель і натисни клітинку. Щоб забрати корабель з поля, натисни на нього.':'Увесь флот на місці. Можна починати!');
+ $('ready').disabled=!!rest.length;
+}
+const ghost=i=>({l:PL.l,r:Math.floor(i/10),c:i%10,v:PL.v});
+const paint=i=>{document.querySelectorAll('#pbd .c').forEach(b=>b.classList.remove('good','no'));if(i==null||!PL.l)return;const x=ghost(i),ok=fits(x,PL.list);cells(x).forEach((j,k)=>{if(x.v?x.r+k<10:x.c+k<10)document.querySelector(`#pbd [data-i="${j}"]`)?.classList.add(ok?'good':'no')})};
+$('pbd').onclick=e=>{const b=e.target.closest('.c');if(!b)return;const i=+b.dataset.i,k=PL.list.findIndex(x=>cells(x).includes(i));
+ let m;if(k>=0){const x=PL.list.splice(k,1)[0];PL.l=x.l;PL.v=x.v}else if(PL.l){const x=ghost(i);if(fits(x,PL.list))PL.list.push(x);else m='Сюди не можна: корабель виходить за край або торкається іншого.'}
+ drawPlace(m);document.querySelector(`#pbd [data-i="${i}"]`).focus({preventScroll:true})};
+$('pbd').onpointerover=e=>{const b=e.target.closest('.c');if(b&&e.pointerType==='mouse')paint(+b.dataset.i)};
+$('pbd').onpointerleave=()=>paint(null);
+$('ships').onclick=e=>{const b=e.target.closest('button');if(b){PL.l=+b.dataset.l;drawPlace()}};
+$('rot').onclick=()=>{PL.v=!PL.v;drawPlace()};
+$('rnd').onclick=()=>{PL.list=randomFleet();drawPlace()};
+$('clr').onclick=()=>{PL.list=[];drawPlace()};
+$('pb').onclick=home;
+$('ready').onclick=()=>{G.p[PL.w]=blank(PL.list);if(G.mode==='team'&&!PL.w)setupFleet(1);else enter()};
+
+/* ---------- Бій ---------- */
+const canShoot=()=>G&&!G.over&&!busy&&!G.task&&!(cpu()&&G.turn===1);
+function draw(fresh){
+ for(const w of[0,1]){
+  const p=G.p[w],el=$('s'+w),tgt=!G.over&&w===1-G.turn,see=G.over||(cpu()&&w===0);
+  el.className=`sea ${tgt?'target':G.over?'':'idle'} ${tgt&&canShoot()?'live':''} ${cpu()?(w?'first':''):(tgt?'first':'')}`;
+  const shown=p.ships.filter(x=>see||sunk(p,x)),n=hits(p),keep=document.activeElement?.closest?.('#s'+w)?document.activeElement.dataset.i:null;
+  el.innerHTML=`<h3><span>${cpu()?(w?'Води комп\'ютера':'Мій флот'):'Води: '+esc(G.names[w])}</span><span>підбито ${n} з ${DECKS}</span></h3><div class="board">${labels}${p.m.map((v,i)=>{
+   const r=Math.floor(i/10),c=i%10,st=at(r,c);
+   return`<button type="button" class="c ${(r+c)%2?'k':''} ${v?'x x'+v:''}" data-i="${i}" data-w="${w}" tabindex="${i==(keep??0)?0:-1}" style="${st}" aria-label="${cellName(i)}${['',', промах',', влучання',', порожньо'][v]}"></button>`+(v===1||v===2?`<svg class="mk ${fresh&&fresh[0]===w&&fresh[1]===i?'fresh':''}" viewBox="0 0 40 40" style="${st}" aria-hidden="true">${v===2?FLAME:CROSS}</svg>`:'')}).join('')}${shown.map(x=>shipOn(x,sunk(p,x)?'dead':'')).join('')}</div>
+   <div class="tally" aria-label="Кораблі на плаву">${p.ships.slice().sort((a,b)=>b.l-a.l).map(x=>shipArt(x.l,0,sunk(p,x)?'d':'')).join('')}</div>`;
+  if(keep!=null)el.querySelector(`[data-i="${keep}"]`)?.focus({preventScroll:true});
+ }
+ $('turn').textContent=G.over?'Бій завершено':cpu()?(G.turn?'Хід комп\'ютера':'Твій хід'):`Стріляє команда «${G.names[G.turn]}»`;
+ $('msg').innerHTML=G.msg||(G.turn===0||!cpu()?'Обери клітинку на полі в жовтій рамці.':'');
+ $('end').hidden=!!G.over;$('status').hidden=!!G.over;
+}
+const sndLabel=()=>$('snd').textContent=muted?'Звук вимкнено':'Звук увімкнено';
+$('snd').onclick=()=>{muted=!muted;wake();sndLabel()};
+function enter(){halt();$('res').hidden=true;sndLabel();show('play');draw();if(G.task)openTask();else next()}
+function next(){busy=false;save();draw();if(G.over)return finish();if(cpu()&&G.turn===1)cpuMove()}
+$('seas').onclick=e=>{const b=e.target.closest('.c');if(!b||!canShoot())return;
+ if(+b.dataset.w!==1-G.turn){G.msg='Це власні води. Стріляй по полю в жовтій рамці.';return draw()}
+ const i=+b.dataset.i;if(G.p[1-G.turn].m[i]){G.msg=`Клітинку ${cellName(i)} вже перевірено, обери іншу.`;return draw()}
+ wake();G.task={...makeTask(G.level),i};save();openTask()};
+for(const id of['pbd','seas'])$(id).addEventListener('keydown',e=>{const b=e.target.closest('.c'),d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-10,ArrowDown:10}[e.key];if(!b||!d)return;e.preventDefault();const i=+b.dataset.i,j=i+d;if(j<0||j>99||Math.abs(d)===1&&Math.floor(i/10)!==Math.floor(j/10))return;const n=b.parentNode.querySelector(`[data-i="${j}"]`);b.tabIndex=-1;n.tabIndex=0;n.focus()});
+
+function openTask(){
+ const t=G.task;$('play').inert=true;$('veil').hidden=false;$('sol').innerHTML='';
+ $('tt').textContent=`Постріл ${cellName(t.i)}. Обчисли:`;$('expr').innerHTML=mx(t.h);
+ const ty=G.ans==='type';$('tf').style.display=ty?'block':'none';$('opts').hidden=ty;
+ if(ty){$('inp').value='';$('inp').disabled=$('send').disabled=false;$('ih').textContent='Приклади запису: 1/49, −2 10/27, 0,01';$('inp').focus()}
+ else{$('opts').innerHTML=t.opts.map((q,i)=>`<button type="button" data-o="${i}">${mx(fmt(q))}</button>`).join('');$('opts').firstChild.focus({focusVisible:false})}
+ clearInterval(tick);$('clock').textContent='';$('clock').className='';
+ if(G.time){const end=Date.now()+G.time*1000,f=()=>{left=Math.max(0,Math.ceil((end-Date.now())/1000));$('clock').textContent=left+' с';$('clock').className=left<=10?'low':'';if(!left)answer(null)};f();tick=setInterval(f,250)}
+}
+const closeTask=()=>{$('veil').hidden=true;$('play').inert=false};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(b&&G.task)answer(G.task.opts[+b.dataset.o])};
+$('keys').innerHTML=[...'1234567890,/−','⌫'].map(k=>`<button type="button" aria-label="${k==='⌫'?'Стерти':k}">${k}</button>`).join('')+'<button type="button" style="grid-column:1/-1;font-size:15px" data-sp>Пропуск (для мішаного числа)</button>';
+$('keys').onclick=e=>{const b=e.target.closest('button'),i=$('inp');if(!b||i.disabled)return;const k='sp'in b.dataset?' ':b.textContent,a=i.selectionStart,z=i.selectionEnd;
+ if(k==='⌫')i.setRangeText('',a===z?Math.max(0,a-1):a,z,'end');else i.setRangeText(k,a,z,'end');i.focus()};
+$('tf').onsubmit=e=>{e.preventDefault();if(!G.task)return;const q=parse($('inp').value);if(!q){$('ih').textContent='Не можу прочитати число. Запиши так: 1/49, −2 10/27 або 0,01';return}answer(q)};
+document.addEventListener('keydown',e=>{if(!$('veil').hidden&&G?.task&&G.ans==='pick'&&/^[1-4]$/.test(e.key))answer(G.task.opts[e.key-1]);
+ if(e.key==='Tab'){const v=!$('ask').hidden?$('ask'):!$('veil').hidden?$('veil'):null;if(v){const f=[...v.querySelectorAll('button:enabled,input:enabled')].filter(x=>x.offsetParent);if(!f.length)return e.preventDefault();const a=document.activeElement;if(!v.contains(a)||(!e.shiftKey&&a===f.at(-1))||(e.shiftKey&&a===f[0])){e.preventDefault();f[e.shiftKey?f.length-1:0].focus()}}}});
+
+function shoot(who,i){ // змінює стан одразу, показ — окремо
+ const r=fire(G.p[1-who],i);
+ if(hits(G.p[1-who])===DECKS)G.over={w:who};
+ else if(r==='miss')G.turn=1-who;
+ return r}
+function effect(who,i,r){
+ const foe=cpu()&&who===1;
+ SND[foe?(r==='miss'?'phew':'hurt'):r]();
+ $('boom')?.remove();
+ const d=document.createElement('div');d.id='boom';d.className=r==='miss'?'':'hit';d.textContent={miss:'Промах',hit:'Влучання!',sunk:'Потоплено!'}[r];document.body.append(d);later(()=>d.remove(),1250);
+ const t=$('s'+(1-who)).querySelector('.board');if(r!=='miss'){t.classList.remove('shake');void t.offsetWidth;t.classList.add('shake')}
+}
+const after=(who,i,r)=>`${cellName(i)}: ${{miss:'промах, хід переходить.',hit:'влучання, ще один постріл!',sunk:'корабель потоплено, ще один постріл!'}[r]}`;
+function answer(q){
+ const t=G.task,who=G.turn;if(!t||busy)return;
+ busy=true;clearInterval(tick);const ok=!!q&&same(q,t.a);
+ G.task=null;G.st[who][ok?'ok':'bad']++;
+ $('opts').querySelectorAll('button').forEach((b,i)=>{b.disabled=true;if(same(t.opts[i],t.a))b.className='yes';else if(q&&same(t.opts[i],q))b.className='bad'});
+ $('inp').disabled=$('send').disabled=true;
+ if(ok){
+  const r=shoot(who,t.i);G.msg=G.over?'':after(who,t.i,r);save();
+  $('sol').innerHTML='<h2 style="color:var(--ok)">Правильно! Вогонь!</h2>';
+  later(()=>{closeTask();draw([1-who,t.i]);effect(who,t.i,r);later(next,1300)},750);
+ }else{
+  G.turn=1-who;G.err.push({who,sol:t.sol});G.msg='Неправильна відповідь: гармата не вистрілила.';save();SND.wrong();
+  $('sol').innerHTML=`<h2 style="color:#c5230b">${q?'Неправильно, гармата мовчить':'Час вийшов'}</h2>${t.sol.map(x=>`<div class="ln">${mx(x)}</div>`).join('')}<button class="btn go" id="cont">Зрозуміло, далі</button>`;
+  $('cont').onclick=()=>{closeTask();next()};$('cont').focus();
+ }
+}
+function cpuMove(){
+ busy=true;const t=makeTask(G.level);G.msg=`Розв'язує: ${mx(t.h+' = ?')}`;draw();
+ later(()=>{
+  const ok=R()<[.55,.75,.92][G.ai];G.st[1][ok?'ok':'bad']++;
+  if(!ok){const bad=t.opts.find(o=>!same(o,t.a));G.turn=0;G.msg=`Комп'ютер помилився: ${mx(t.h+' ≠ '+fmt(bad))}. Правильно: ${mx(fmt(t.a))}. Твій хід!`;SND.phew();return next()}
+  const i=aiPick(G.p[0],G.ai),r=shoot(1,i),m=`${mx(t.h+' = '+fmt(t.a))}, правильно. Постріл ${cellName(i)}`;
+  $('msg').innerHTML=m;G.msg=`Комп'ютер, ${after(1,i,r)}`;save();
+  later(()=>{draw([0,i]);effect(1,i,r);later(next,1500)},1100);
+ },1700);
+}
+function finish(){
+ halt();store(KEY,null);const w=G.over.w,n=[hits(G.p[1]),hits(G.p[0])];
+ const title=w===-1?'Нічия!':cpu()?(w?'Переміг комп\'ютер':'Перемога! Море твоє!'):`Перемогла команда «${G.names[w]}»!`;
+ const mine=G.err.filter(e=>!cpu()||!e.who);
+ $('res').innerHTML=`<h2>${esc(title)}</h2><div class="st">${[0,1].map(i=>{const a=G.st[i],s=a.ok+a.bad;return`<div><b>${esc(G.names[i])}</b>Підбито палуб: ${n[i]} з ${DECKS}<div class="bar"><i style="width:${n[i]/DECKS*100}%"></i></div>Правильних відповідей: ${a.ok} з ${s}<div class="bar"><i style="width:${s?a.ok/s*100:0}%;background:var(--ok)"></i></div></div>`}).join('')}</div><button class="btn fire" id="again">Зіграти ще раз</button>${mine.length?`<div class="rv"><h3 style="margin:0 0 6px">Повтори ці приклади</h3>${mine.map(e=>`<div>${cpu()?'':`<b>${esc(G.names[e.who])}</b>`}${e.sol.map(x=>`<div class="ln">${mx(x)}</div>`).join('')}</div>`).join('')}</div>`:''}`;
+ $('res').hidden=false;draw();window.scrollTo(0,0);$('again').focus({focusVisible:false});$('again').onclick=()=>F.requestSubmit();
+ later(()=>SND[cpu()&&w===1?'lose':'win'](),100);
+}
+let askNo=null;
+function ask(text,yes,f,no,g){$('at').textContent=text;$('ay').textContent=yes;$('an').textContent=no||'';$('an').hidden=!no;askNo=g||null;$('ask').hidden=false;$('ay').onclick=()=>{$('ask').hidden=true;f()};$('an').onclick=()=>{$('ask').hidden=true;askNo?.()};$('ay').focus()}
+$('end').onclick=()=>{halt();ask('Завершити бій? Переможе той, хто підбив більше палуб.','Завершити',()=>{const a=hits(G.p[1]),b=hits(G.p[0]);G.over=G.over||{w:a===b?-1:a>b?0:1};finish()},'Грати далі',next)};
+$('menu').onclick=home;
+
+/* ---------- Старт ---------- */
+const start=d=>{const s=store(KEY+'-set');if(s)for(const k in s)if(F[k]&&[...F[k]].some(r=>r.value===s[k]))F[k].value=s[k];sync();if(d&&d.G&&d.G.p){G=d.G;G.over?(show('play'),sndLabel(),finish()):enter()}else home()};
+window.claude?.hot?.snapshot?.(()=>({G:$('play').hidden?null:G}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
